@@ -1,0 +1,41 @@
+@model KhachHang
+@{
+    ViewData["Title"] = "Hồ sơ khách hàng " + Model.NguoiDung.HoTen;
+}
+
+<div class="row g-4">
+    <div class="col-lg-3"><partial name="_AdminNav" /></div>
+    <div class="col-lg-9">
+        <a asp-action="Customers" class="small text-decoration-none">&larr; Danh sách khách hàng</a>
+        <h3 class="fw-bold mt-1 mb-3">@Model.NguoiDung.HoTen</h3>
+
+        <div class="vpp-card p-3 mb-4">
+            <div class="row small">
+                <div class="col-md-4">Email: <strong>@Model.NguoiDung.Email</strong></div>
+                <div class="col-md-4">SĐT: <strong>@Model.NguoiDung.SoDienThoai</strong></div>
+                <div class="col-md-4">Tổng chi tiêu: <strong class="text-success">@Model.TongChiTieu.ToString("N0") đ</strong></div>
+                <div class="col-12 mt-1">Địa chỉ mặc định: <strong>@(Model.DiaChiMacDinh ?? "—")</strong></div>
+            </div>
+        </div>
+
+        <div class="vpp-card p-3">
+            <h6 class="fw-bold mb-2">Lịch sử đơn hàng (@Model.DonHangs.Count)</h6>
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Trạng thái</th><th>Thanh toán</th><th class="text-end">Tổng tiền</th><th>Hóa đơn</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.DonHangs)
+                    {
+                        <tr>
+                            <td class="fw-bold">@d.MaCodeDon</td>
+                            <td class="small">@d.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="badge @OrderStatuses.ToBadgeClass(d.TrangThaiDon)">@OrderStatuses.ToDisplayName(d.TrangThaiDon)</span></td>
+                            <td>@d.TrangThaiTt</td>
+                            <td class="text-end fw-semibold">@d.TongThanhToan.ToString("N0") đ</td>
+                            <td class="small">@(d.HoaDon?.SoHoaDon ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

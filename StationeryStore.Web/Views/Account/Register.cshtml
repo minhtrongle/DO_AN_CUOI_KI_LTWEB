@@ -1,0 +1,47 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="vpp-card p-4">
+            <h4 class="fw-bold mb-1">Đăng ký tài khoản Khách hàng</h4>
+            <p class="text-muted small mb-3">Tạo tài khoản mua văn phòng phẩm trực tuyến</p>
+
+            <form asp-action="Register" method="post">
+                <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Họ và tên *</label>
+                    <input asp-for="HoTen" class="form-control" required />
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Email</label>
+                        <input asp-for="Email" type="email" class="form-control" placeholder="email@domain.com" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số điện thoại</label>
+                        <input asp-for="SoDienThoai" class="form-control" placeholder="090xxxxxxx" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Địa chỉ giao hàng mặc định</label>
+                    <input asp-for="DiaChiMacDinh" class="form-control" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành" />
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Mật khẩu *</label>
+                        <input asp-for="Password" type="password" class="form-control" required minlength="6" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Xác nhận mật khẩu *</label>
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Hoàn tất đăng ký</button>
+            </form>
+        </div>
+    </div>
+</div>

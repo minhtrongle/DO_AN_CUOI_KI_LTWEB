@@ -1,0 +1,126 @@
+@model List<SanPham>
+@{
+    ViewData["Title"] = "Quản lý Sản phẩm";
+    var cats = ViewBag.Categories as List<DanhMuc> ?? new();
+    var mfrs = ViewBag.Manufacturers as List<NhaSanXuat> ?? new();
+    var sups = ViewBag.Suppliers as List<NhaCungCap> ?? new();
+}
+
+<div class="row g-4">
+    <div class="col-lg-3"><partial name="_AdminNav" /></div>
+    <div class="col-lg-9">
+        <h3 class="fw-bold mb-3">Quản lý Sản phẩm &amp; Nguồn gốc (SCR-16 / FR-026, FR-036)</h3>
+
+        <div class="vpp-card p-3 mb-4">
+            <h6 class="fw-bold mb-2">Thêm / Cập nhật sản phẩm</h6>
+            <form asp-action="SaveProduct" method="post" class="row g-2">
+                <input type="hidden" name="maSanPham" id="spId" />
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Mã SKU *</label>
+                    <input type="text" name="maCodeSp" id="spCode" class="form-control form-control-sm" placeholder="SP-013" required />
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small mb-1">Tên sản phẩm *</label>
+                    <input type="text" name="tenSanPham" id="spName" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">ĐVT *</label>
+                    <input type="text" name="donViTinh" id="spUnit" class="form-control form-control-sm" value="Cái" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Giá bán (đ) *</label>
+                    <input type="number" name="giaBan" id="spPrice" class="form-control form-control-sm" min="100" step="100" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Danh mục *</label>
+                    <select name="maDanhMuc" id="spCat" class="form-select form-select-sm">
+                        @foreach (var c in cats) { <option value="@c.MaDanhMuc">@c.TenDanhMuc</option> }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Nhà sản xuất *</label>
+                    <select name="maNsx" id="spNsx" class="form-select form-select-sm">
+                        @foreach (var m in mfrs) { <option value="@m.MaNsx">@m.TenNsx</option> }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Nhà cung cấp *</label>
+                    <select name="maNcc" id="spNcc" class="form-select form-select-sm">
+                        @foreach (var s in sups) { <option value="@s.MaNcc">@s.TenNcc</option> }
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <input type="text" name="moTa" id="spDesc" class="form-control form-control-sm" placeholder="Mô tả sản phẩm..." />
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Lưu sản phẩm</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetProductForm()">Mới</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="vpp-card p-3">
+            <form method="get" class="d-flex gap-2 mb-3">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Tìm theo tên hoặc mã SKU..." />
+                <button type="submit" class="btn btn-sm btn-outline-primary">Tìm</button>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>SKU</th><th>Sản phẩm</th><th>Danh mục</th><th>NSX / NCC</th><th class="text-end">Giá bán</th><th class="text-end">Tồn</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model)
+                        {
+                            <tr>
+                                <td class="small fw-bold">@p.MaCodeSp</td>
+                                <td>@p.TenSanPham <span class="small text-muted">(@p.DonViTinh)</span></td>
+                                <td class="small">@p.DanhMuc.TenDanhMuc</td>
+                                <td class="small text-muted">@p.NhaSanXuat.TenNsx<br />@p.NhaCungCap.TenNcc</td>
+                                <td class="text-end fw-semibold">@p.GiaBan.ToString("N0") đ</td>
+                                <td class="text-end">@p.TonKhos.Sum(t => t.SoLuongTon)</td>
+                                <td><span class="badge @(p.TrangThai == "DANG_KINH_DOANH" ? "bg-success" : "bg-secondary")">@p.TrangThai</span></td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0"
+                                            onclick="editProduct(@p.MaSanPham, '@p.MaCodeSp', '@Html.Raw(p.TenSanPham.Replace("'", "\\'"))', @p.MaDanhMuc, @p.MaNsx, @p.MaNcc, '@p.DonViTinh', @p.GiaBan, '@Html.Raw((p.MoTa ?? "").Replace("'", "\\'"))')">
+                                        Sửa
+                                    </button>
+                                    <form asp-action="ToggleProductStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@p.MaSanPham" />
+                                        <button type="submit" class="btn btn-sm btn-outline-warning py-0">
+                                            @(p.TrangThai == "DANG_KINH_DOANH" ? "Ngừng" : "Mở lại")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function editProduct(id, code, name, cat, nsx, ncc, unit, price, desc) {
+            document.getElementById('spId').value = id;
+            document.getElementById('spCode').value = code;
+            document.getElementById('spName').value = name;
+            document.getElementById('spCat').value = cat;
+            document.getElementById('spNsx').value = nsx;
+            document.getElementById('spNcc').value = ncc;
+            document.getElementById('spUnit').value = unit;
+            document.getElementById('spPrice').value = price;
+            document.getElementById('spDesc').value = desc;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function resetProductForm() {
+            document.getElementById('spId').value = '';
+            document.getElementById('spCode').value = '';
+            document.getElementById('spName').value = '';
+            document.getElementById('spPrice').value = '';
+            document.getElementById('spDesc').value = '';
+        }
+    </script>
+}

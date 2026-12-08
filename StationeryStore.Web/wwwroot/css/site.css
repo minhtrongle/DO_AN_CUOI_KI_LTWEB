@@ -1,0 +1,135 @@
+:root {
+  --vpp-primary: #1d4ed8;
+  --vpp-primary-dark: #1e40af;
+  --vpp-accent: #0ea5e9;
+  --vpp-bg: #f4f6fb;
+  --vpp-surface: #ffffff;
+  --vpp-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--vpp-bg);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #1e293b;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.navbar-brand-vpp {
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.bg-indigo {
+  background-color: #4f46e5 !important;
+}
+
+.vpp-card {
+  background: var(--vpp-surface);
+  border: 1px solid var(--vpp-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.vpp-product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(30, 64, 175, 0.10);
+}
+
+.vpp-product-img-wrap {
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--vpp-border);
+  border-radius: 12px 12px 0 0;
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.vpp-product-img-wrap img {
+  max-height: 130px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.vpp-stat-card {
+  border-radius: 12px;
+  border: 1px solid var(--vpp-border);
+  background: #fff;
+  padding: 18px 20px;
+}
+
+.vpp-sidebar {
+  background: #fff;
+  border: 1px solid var(--vpp-border);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.vpp-sidebar .nav-link {
+  color: #334155;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.vpp-sidebar .nav-link:hover,
+.vpp-sidebar .nav-link.active {
+  background-color: #eff6ff;
+  color: var(--vpp-primary);
+}
+
+.vpp-timeline {
+  position: relative;
+  padding-left: 24px;
+  border-left: 2px solid #cbd5e1;
+}
+
+.vpp-timeline-item {
+  position: relative;
+  padding-bottom: 14px;
+}
+
+.vpp-timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -30px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--vpp-primary);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px #bfdbfe;
+}
+
+.vpp-qr-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+@media print {
+  .no-print, nav, footer {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .vpp-card {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

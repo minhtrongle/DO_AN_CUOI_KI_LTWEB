@@ -1,0 +1,109 @@
+﻿@model StorefrontViewModel
+@{
+    ViewData["Title"] = "Cửa hàng Văn phòng phẩm";
+}
+
+<div class="vpp-card p-4 mb-4 bg-white">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-6">
+            <h2 class="fw-bold text-primary mb-1">Văn phòng phẩm Sài Gòn</h2>
+            <p class="text-muted mb-0">Bút viết, giấy in, bìa hồ sơ &amp; dụng cụ văn phòng chính hãng &bull; Miễn phí giao hàng cho đơn từ 300.000đ</p>
+        </div>
+        <div class="col-lg-6">
+            <form method="get" asp-action="Index" class="row g-2">
+                <div class="col-md-5">
+                    <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Tìm tên hoặc mã SP..." />
+                </div>
+                <div class="col-md-4">
+                    <select name="categoryId" class="form-select">
+                        <option value="">-- Tất cả danh mục --</option>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <option value="@c.MaDanhMuc" selected="@(Model.CategoryId == c.MaDanhMuc)">@c.TenDanhMuc</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 d-grid">
+                    <button type="submit" class="btn btn-primary fw-semibold">Tìm kiếm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top align-items-center">
+        <span class="small text-muted me-1">Lọc nhanh:</span>
+        <a asp-action="Index" class="btn btn-sm @(Model.CategoryId == null ? "btn-primary" : "btn-outline-secondary")">Tất cả</a>
+        @foreach (var c in Model.Categories)
+        {
+            <a asp-action="Index" asp-route-categoryId="@c.MaDanhMuc" asp-route-search="@Model.Search"
+               class="btn btn-sm @(Model.CategoryId == c.MaDanhMuc ? "btn-primary" : "btn-outline-secondary")">@c.TenDanhMuc</a>
+        }
+        <div class="ms-auto d-flex gap-2">
+            <a asp-action="Index" asp-route-categoryId="@Model.CategoryId" asp-route-search="@Model.Search" asp-route-sort="price_asc"
+               class="btn btn-sm @(Model.Sort == "price_asc" ? "btn-dark" : "btn-outline-dark")">Giá tăng dần</a>
+            <a asp-action="Index" asp-route-categoryId="@Model.CategoryId" asp-route-search="@Model.Search" asp-route-sort="price_desc"
+               class="btn btn-sm @(Model.Sort == "price_desc" ? "btn-dark" : "btn-outline-dark")">Giá giảm dần</a>
+        </div>
+    </div>
+</div>
+
+@if (Model.Products.Count == 0)
+{
+    <div class="vpp-card p-5 text-center text-muted">Không tìm thấy sản phẩm phù hợp.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        @foreach (var item in Model.Products)
+        {
+            var p = item.Product;
+            <div class="col">
+                <div class="vpp-card vpp-product-card h-100 d-flex flex-column">
+                    <a asp-action="ProductDetail" asp-route-id="@p.MaSanPham" class="text-decoration-none">
+                        <div class="vpp-product-img-wrap">
+                            <img src="@(string.IsNullOrEmpty(p.HinhAnhUrl) ? "/images/products/pen-blue.svg" : p.HinhAnhUrl)" alt="@p.TenSanPham" />
+                        </div>
+                    </a>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="badge bg-light text-primary border">@p.DanhMuc.TenDanhMuc</span>
+                            <span class="small text-muted">@p.MaCodeSp</span>
+                        </div>
+                        <a asp-action="ProductDetail" asp-route-id="@p.MaSanPham" class="text-decoration-none text-dark fw-semibold mb-1">
+                            @p.TenSanPham
+                        </a>
+                        <div class="small text-muted mb-2">NSX: @p.NhaSanXuat.TenNsx</div>
+                        <div class="mt-auto">
+                            <div class="d-flex justify-content-between align-items-baseline mb-2">
+                                <span class="fs-5 fw-bold text-danger">@p.GiaBan.ToString("N0") đ</span>
+                                <span class="small text-muted">/ @p.DonViTinh</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                @if (item.AvailableQty > 0)
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Còn @item.AvailableQty @p.DonViTinh</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Tạm hết hàng</span>
+                                }
+                                <a asp-action="ProductDetail" asp-route-id="@p.MaSanPham" class="small text-decoration-none">Chi tiết &rarr;</a>
+                            </div>
+                            @if (User.GetRoleName() == RoleNames.KhachHang && item.AvailableQty > 0)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" method="post">
+                                    <input type="hidden" name="productId" value="@p.MaSanPham" />
+                                    <input type="hidden" name="quantity" value="1" />
+                                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">+ Thêm vào giỏ</button>
+                                </form>
+                            }
+                            else if (User.Identity?.IsAuthenticated != true && item.AvailableQty > 0)
+                            {
+                                <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary btn-sm w-100">Đăng nhập để mua</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

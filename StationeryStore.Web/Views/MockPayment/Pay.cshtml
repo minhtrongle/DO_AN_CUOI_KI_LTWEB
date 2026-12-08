@@ -1,0 +1,70 @@
+@model MockPaymentViewModel
+@{
+    ViewData["Title"] = "Cổng thanh toán giả lập";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="vpp-card p-4 border-primary">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="badge bg-primary px-3 py-2">MOCK PAYMENT GATEWAY</span>
+                <span class="badge bg-light text-dark border">Phản hồi &le; 5 giây (NFR-011)</span>
+            </div>
+
+            <h4 class="fw-bold mb-1">Mô phỏng Thanh toán Trực tuyến (SCR-06)</h4>
+            <p class="text-muted small mb-4">Cổng giả lập tiếp nhận yêu cầu thanh toán, đối chiếu mã đơn hàng &amp; số tiền (FR-038, FR-039, NFR-012).</p>
+
+            <div class="bg-light rounded p-3 mb-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Mã giao dịch nội bộ</span>
+                    <strong>#GD-@Model.TransactionId</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Mã đơn hàng</span>
+                    <strong>@Model.OrderCode</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Khách hàng</span>
+                    <strong>@Model.CustomerName</strong>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fs-5 fw-bold">
+                    <span>Số tiền thanh toán</span>
+                    <span class="text-danger">@Model.Amount.ToString("N0") đ</span>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <form asp-action="Callback" method="post">
+                    <input type="hidden" name="transactionId" value="@Model.TransactionId" />
+                    <input type="hidden" name="orderId" value="@Model.OrderId" />
+                    <input type="hidden" name="amount" value="@Model.Amount" />
+                    <input type="hidden" name="outcome" value="SUCCESS" />
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold">
+                        Giả lập Thanh toán THÀNH CÔNG
+                    </button>
+                </form>
+
+                <form asp-action="Callback" method="post">
+                    <input type="hidden" name="transactionId" value="@Model.TransactionId" />
+                    <input type="hidden" name="orderId" value="@Model.OrderId" />
+                    <input type="hidden" name="amount" value="@Model.Amount" />
+                    <input type="hidden" name="outcome" value="FAIL" />
+                    <button type="submit" class="btn btn-outline-danger w-100 fw-semibold">
+                        Giả lập Thanh toán THẤT BẠI (NFR-013)
+                    </button>
+                </form>
+
+                <form asp-action="Callback" method="post">
+                    <input type="hidden" name="transactionId" value="@Model.TransactionId" />
+                    <input type="hidden" name="orderId" value="@Model.OrderId" />
+                    <input type="hidden" name="amount" value="@Model.Amount" />
+                    <input type="hidden" name="outcome" value="TIMEOUT" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                        Giả lập Quá thời gian chờ (Timeout)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,128 @@
+@model SalesOrderListViewModel
+@{
+    ViewData["Title"] = "Quản lý đơn hàng (NV Bán hàng)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Quản lý &amp; Xử lý Đơn hàng (SCR-08)</h3>
+</div>
+
+<div class="vpp-card p-3 mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Tìm mã đơn / Tên khách</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="DH-..., tên khách..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Trạng thái</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                @foreach (var s in new[] { OrderStatuses.ChoXuLy, OrderStatuses.DaXacNhan, OrderStatuses.DangDongGoi, OrderStatuses.DaXuatKho, OrderStatuses.DangGiao, OrderStatuses.DaGiao, OrderStatuses.GiaoThatBai, OrderStatuses.DaHuy, OrderStatuses.TuChoi })
+                {
+                    <option value="@s" selected="@(Model.Status == s)">@OrderStatuses.ToDisplayName(s)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Từ ngày</label>
+            <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Đến ngày</label>
+            <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Tìm kiếm (FR-015)</button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+        </div>
+    </form>
+</div>
+
+<form asp-action="BulkAction" method="post">
+    <div class="vpp-card p-3 mb-3 bg-light">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-auto fw-semibold small">Xử lý hàng loạt đơn đang Chờ xử lý (FR-004):</div>
+            <div class="col-md-4">
+                <input type="text" name="rejectReason" class="form-control form-control-sm" placeholder="Lý do từ chối (bắt buộc nếu từ chối)..." />
+            </div>
+            <div class="col-md-auto d-flex gap-2">
+                @if (User.HasPermissionClaim(PermissionCodes.OrderApprove))
+                {
+                    <button type="submit" name="bulkAction" value="APPROVE" class="btn btn-success btn-sm fw-semibold">
+                        Duyệt các đơn đã chọn
+                    </button>
+                    <button type="submit" name="bulkAction" value="REJECT" class="btn btn-danger btn-sm fw-semibold">
+                        Từ chối các đơn đã chọn
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="vpp-card p-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 36px;"><input type="checkbox" id="chkAll" class="form-check-input" /></th>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày đặt</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th>Vận đơn</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Orders)
+                    {
+                        <tr>
+                            <td>
+                                @if (o.TrangThaiDon == OrderStatuses.ChoXuLy)
+                                {
+                                    <input type="checkbox" name="selectedIds" value="@o.MaDonHang" class="form-check-input chk-order" />
+                                }
+                            </td>
+                            <td class="fw-bold">@o.MaCodeDon</td>
+                            <td>
+                                <div>@o.KhachHang.NguoiDung.HoTen</div>
+                                <div class="small text-muted">Nhận: @o.TenNguoiNhan (@o.SdtNguoiNhan)</div>
+                            </td>
+                            <td class="small">@o.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">@o.PhuongThucTt</span>
+                                <span class="badge @(o.TrangThaiTt == PaymentStatuses.DaThanhToan ? "bg-success" : "bg-secondary")">@o.TrangThaiTt</span>
+                            </td>
+                            <td><span class="badge @OrderStatuses.ToBadgeClass(o.TrangThaiDon)">@OrderStatuses.ToDisplayName(o.TrangThaiDon)</span></td>
+                            <td class="small">
+                                @if (o.VanDon != null)
+                                {
+                                    <span class="badge bg-info text-dark">@o.VanDon.MaCodeVanDon</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Chưa gán</span>
+                                }
+                            </td>
+                            <td class="text-end fw-bold text-danger">@o.TongThanhToan.ToString("N0") đ</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Detail" asp-route-id="@o.MaDonHang" class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                <a asp-action="PrintSlip" asp-route-id="@o.MaDonHang" asp-route-type="packing" target="_blank" class="btn btn-sm btn-outline-secondary">In phiếu</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.getElementById('chkAll')?.addEventListener('change', function () {
+            document.querySelectorAll('.chk-order').forEach(cb => cb.checked = this.checked);
+        });
+    </script>
+}

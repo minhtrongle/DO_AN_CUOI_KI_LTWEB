@@ -1,0 +1,87 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+}
+
+<div class="row justify-content-center g-4">
+    <div class="col-lg-5">
+        <div class="vpp-card p-4">
+            <h4 class="fw-bold mb-1">Đăng nhập hệ thống</h4>
+            <p class="text-muted small mb-3">Sử dụng Email, Số điện thoại hoặc tài khoản liên kết (UC-01 / FR-007)</p>
+
+            <form asp-action="Login" method="post">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email hoặc Số điện thoại</label>
+                    <input asp-for="Identifier" class="form-control" placeholder="vd: khachhang@vpp.vn hoặc 0909123456" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Mật khẩu</label>
+                    <input asp-for="Password" type="password" class="form-control" placeholder="••••••" required />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Đăng nhập</button>
+            </form>
+
+            <hr class="my-4" />
+
+            <div class="small fw-semibold text-muted mb-2">Đăng nhập nhanh bằng liên kết (Mô phỏng OAuth):</div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <form asp-action="OAuthLogin" method="post">
+                        <input type="hidden" name="provider" value="GOOGLE" />
+                        <input type="hidden" name="oauthEmail" value="khachhang@vpp.vn" />
+                        <input type="hidden" name="oauthName" value="Nguyễn An Bình (Google)" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">Google (Demo)</button>
+                    </form>
+                </div>
+                <div class="col-6">
+                    <form asp-action="OAuthLogin" method="post">
+                        <input type="hidden" name="provider" value="FACEBOOK" />
+                        <input type="hidden" name="oauthEmail" value="thaovy@gmail.com" />
+                        <input type="hidden" name="oauthName" value="Trần Thảo Vy (Facebook)" />
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Facebook (Demo)</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="text-center mt-3 small">
+                Chưa có tài khoản khách hàng? <a asp-action="Register" class="fw-semibold">Đăng ký ngay</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="vpp-card p-4 h-100">
+            <h5 class="fw-bold mb-2">Tài khoản Demo theo 5 vai trò (Mật khẩu: <code>123456</code>)</h5>
+            <p class="text-muted small">Nhấn để đăng nhập nhanh và kiểm thử toàn bộ phân hệ nghiệp vụ:</p>
+
+            <div class="d-grid gap-2">
+                @{
+                    var demos = new (string Role, string Email, string Desc, string BtnClass)[]
+                    {
+                        ("KHACH_HANG", "khachhang@vpp.vn", "Khách hàng - Mua sắm, Giỏ hàng, Thanh toán, Theo dõi đơn", "btn-outline-primary"),
+                        ("NV_BAN_HANG", "sales@vpp.vn", "NV Bán hàng - Duyệt hàng loạt, In phiếu, Phân công giao", "btn-outline-info"),
+                        ("NV_KHO", "warehouse@vpp.vn", "NV Kho - Nhập kho, Xuất kho theo đơn, Báo hàng lỗi", "btn-outline-warning"),
+                        ("NV_GIAO_HANG", "shipper1@vpp.vn", "NV Giao hàng - Vận đơn được gán, QR, Thu hộ COD", "btn-outline-success"),
+                        ("QUAN_LY", "admin@vpp.vn", "Quản lý cửa hàng - Doanh thu, Sản phẩm, RBAC, Nhật ký", "btn-outline-dark")
+                    };
+                }
+                @foreach (var d in demos)
+                {
+                    <form asp-action="DemoLogin" method="post">
+                        <input type="hidden" name="email" value="@d.Email" />
+                        <button type="submit" class="btn @d.BtnClass text-start w-100 py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold">@d.Role</span>
+                                <span class="badge bg-light text-dark border">@d.Email</span>
+                            </div>
+                            <div class="small text-muted mt-1">@d.Desc</div>
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,74 @@
+@model NguoiDung
+@{
+    ViewData["Title"] = "Hồ sơ & Liên kết đăng nhập";
+}
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="vpp-card p-4">
+            <h5 class="fw-bold mb-3">Thông tin tài khoản</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-4 text-muted">Họ và tên</dt>
+                <dd class="col-sm-8 fw-semibold">@Model.HoTen</dd>
+
+                <dt class="col-sm-4 text-muted">Vai trò</dt>
+                <dd class="col-sm-8"><span class="badge bg-primary">@Model.VaiTro.TenVaiTro</span></dd>
+
+                <dt class="col-sm-4 text-muted">Email</dt>
+                <dd class="col-sm-8">@(Model.Email ?? "—")</dd>
+
+                <dt class="col-sm-4 text-muted">Số điện thoại</dt>
+                <dd class="col-sm-8">@(Model.SoDienThoai ?? "—")</dd>
+
+                @if (Model.KhachHang != null)
+                {
+                    <dt class="col-sm-4 text-muted">Địa chỉ mặc định</dt>
+                    <dd class="col-sm-8">@(Model.KhachHang.DiaChiMacDinh ?? "Chưa cập nhật")</dd>
+
+                    <dt class="col-sm-4 text-muted">Tổng chi tiêu</dt>
+                    <dd class="col-sm-8 fw-bold text-success">@Model.KhachHang.TongChiTieu.ToString("N0") đ</dd>
+                }
+                @if (Model.NhanVien != null)
+                {
+                    <dt class="col-sm-4 text-muted">Mã nhân viên</dt>
+                    <dd class="col-sm-8">@Model.NhanVien.MaCodeNv (@Model.NhanVien.ChucVu)</dd>
+                }
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="vpp-card p-4">
+            <h5 class="fw-bold mb-2">Liên kết phương thức đăng nhập (FR-007)</h5>
+            <ul class="list-group list-group-flush mb-3">
+                @foreach (var link in Model.LienKetDangNhaps)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <span class="badge bg-secondary me-2">@link.NhaCungCapAuth</span>
+                            <span>@link.ProviderUserId</span>
+                        </div>
+                        <span class="badge bg-success">Đã xác thực</span>
+                    </li>
+                }
+            </ul>
+
+            <form asp-action="LinkProvider" method="post" class="row g-2">
+                <div class="col-4">
+                    <select name="provider" class="form-select form-select-sm">
+                        <option value="GOOGLE">GOOGLE</option>
+                        <option value="FACEBOOK">FACEBOOK</option>
+                        <option value="PHONE">PHONE</option>
+                        <option value="EMAIL">EMAIL</option>
+                    </select>
+                </div>
+                <div class="col-5">
+                    <input type="text" name="providerUserId" class="form-control form-control-sm" placeholder="Email hoặc SĐT liên kết" required />
+                </div>
+                <div class="col-3">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Liên kết</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

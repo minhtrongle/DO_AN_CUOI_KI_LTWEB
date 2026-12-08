@@ -1,0 +1,50 @@
+@model RbacMatrixViewModel
+@{
+    ViewData["Title"] = "Phân quyền RBAC";
+}
+
+<div class="row g-4">
+    <div class="col-lg-3"><partial name="_AdminNav" /></div>
+    <div class="col-lg-9">
+        <h3 class="fw-bold mb-1">Ma trận Phân quyền theo Vai trò (SCR-17 / FR-016, NFR-010)</h3>
+        <p class="text-muted small mb-3">Thay đổi quyền có hiệu lực ngay lập tức đối với mọi yêu cầu hệ thống.</p>
+
+        <div class="vpp-card p-3">
+            <form asp-action="SaveRbac" method="post">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm align-middle mb-3">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Quyền chức năng</th>
+                                @foreach (var r in Model.Roles)
+                                {
+                                    <th class="text-center small">@r.TenVaiTro</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.Permissions)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold small">@p.TenQuyen</div>
+                                        <code class="small text-muted">@p.MaCodeQuyen</code>
+                                    </td>
+                                    @foreach (var r in Model.Roles)
+                                    {
+                                        var checkedAttr = Model.AssignedPairs.Contains((r.MaVaiTro, p.MaQuyen));
+                                        <td class="text-center">
+                                            <input type="checkbox" name="granted" value="@($"{r.MaVaiTro}:{p.MaQuyen}")"
+                                                   checked="@checkedAttr" class="form-check-input" />
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <button type="submit" class="btn btn-primary fw-semibold">Lưu cấu hình Phân quyền RBAC</button>
+            </form>
+        </div>
+    </div>
+</div>

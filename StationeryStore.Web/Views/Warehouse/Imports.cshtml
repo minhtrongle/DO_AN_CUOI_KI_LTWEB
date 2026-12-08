@@ -1,0 +1,125 @@
+@model WarehouseImportViewModel
+@{
+    ViewData["Title"] = "Quản lý Phiếu nhập kho";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Lập &amp; Xác nhận Phiếu nhập kho (SCR-12 / UC-12)</h3>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Về tồn kho</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="vpp-card p-4">
+            <h5 class="fw-bold mb-3">Tạo phiếu nhập kho mới (FR-028, FR-035)</h5>
+            <form asp-action="CreateImport" method="post">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Kho nhập hàng *</label>
+                    <select name="maKho" class="form-select form-select-sm" required>
+                        @foreach (var k in Model.Warehouses)
+                        {
+                            <option value="@k.MaKho">@k.TenKho</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nhà cung cấp *</label>
+                    <select name="maNcc" class="form-select form-select-sm" required>
+                        @foreach (var ncc in Model.Suppliers)
+                        {
+                            <option value="@ncc.MaNcc">@ncc.TenNcc</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Sản phẩm nhập *</label>
+                    <select name="productIds" class="form-select form-select-sm" required>
+                        @foreach (var sp in Model.Products)
+                        {
+                            <option value="@sp.MaSanPham">@sp.MaCodeSp - @sp.TenSanPham (@sp.DonViTinh)</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">SL dự kiến</label>
+                        <input type="number" name="expectedQtys" value="50" min="1" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">SL thực nhận</label>
+                        <input type="number" name="actualQtys" value="50" min="1" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Giá nhập (đ)</label>
+                        <input type="number" name="unitCosts" value="10000" min="0" step="500" class="form-control form-control-sm" required />
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="confirmImmediately" value="true" id="chkConfirmImport" checked />
+                    <label class="form-check-label small" for="chkConfirmImport">
+                        Xác nhận nhập kho &amp; cộng tồn kho ngay lập tức
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Lưu phiếu nhập kho</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="vpp-card p-3">
+            <h6 class="fw-bold mb-2">Lịch sử phiếu nhập kho</h6>
+            @if (Model.Receipts.Count == 0)
+            {
+                <div class="text-muted small">Chưa có phiếu nhập kho nào.</div>
+            }
+            else
+            {
+                @foreach (var pn in Model.Receipts)
+                {
+                    <div class="border rounded p-3 mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <strong>@pn.MaCodePn</strong> &bull; <span class="small text-muted">@pn.KhoHang.TenKho</span>
+                                <div class="small text-muted">NCC: @pn.NhaCungCap.TenNcc &bull; Lập bởi: @pn.NhanVienKho.NguoiDung.HoTen</div>
+                            </div>
+                            <span class="badge @(pn.TrangThai == StockReceiptStatuses.DaXacNhan ? "bg-success" : "bg-warning text-dark")">@pn.TrangThai</span>
+                        </div>
+                        <form asp-action="ConfirmImport" method="post">
+                            <input type="hidden" name="maPhieuNhap" value="@pn.MaPhieuNhap" />
+                            <table class="table table-sm mb-2">
+                                <thead><tr><th>Sản phẩm</th><th class="text-center">Dự kiến</th><th class="text-center">Thực nhận</th><th class="text-end">Đơn giá</th></tr></thead>
+                                <tbody>
+                                    @foreach (var ct in pn.ChiTiets)
+                                    {
+                                        <tr>
+                                            <td class="small">@ct.SanPham.TenSanPham</td>
+                                            <td class="text-center">@ct.SoLuongDuKien</td>
+                                            <td class="text-center">
+                                                @if (pn.TrangThai == StockReceiptStatuses.Nhap)
+                                                {
+                                                    <input type="number" name="actualQuantities[@ct.MaCtNhap]" value="@ct.SoLuongThucTe" min="1" class="form-control form-control-sm text-center" style="width: 80px; margin: auto;" />
+                                                }
+                                                else
+                                                {
+                                                    <strong>@ct.SoLuongThucTe</strong>
+                                                }
+                                            </td>
+                                            <td class="text-end small">@ct.DonGiaNhap.ToString("N0") đ</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                            @if (pn.TrangThai == StockReceiptStatuses.Nhap)
+                            {
+                                <button type="submit" class="btn btn-sm btn-success">Xác nhận thực nhận &amp; Cộng tồn kho</button>
+                            }
+                        </form>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,113 @@
+@model List<VanDon>
+@{
+    ViewData["Title"] = "Đơn giao hàng được phân công";
+    string? filterStatus = ViewBag.FilterStatus as string;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-0">Đơn giao được phân công (SCR-14 &amp; SCR-15)</h3>
+        <div class="small text-muted">Chỉ hiển thị vận đơn phân công cho bạn (NFR-006, NFR-007)</div>
+    </div>
+    <div class="d-flex gap-1 flex-wrap">
+        <a asp-action="Index" class="btn btn-sm @(string.IsNullOrEmpty(filterStatus) ? "btn-primary" : "btn-outline-secondary")">Tất cả (@Model.Count)</a>
+        <a asp-action="Index" asp-route-status="@DeliveryStatuses.ChoLayHang" class="btn btn-sm @(filterStatus == DeliveryStatuses.ChoLayHang ? "btn-primary" : "btn-outline-secondary")">Chờ lấy</a>
+        <a asp-action="Index" asp-route-status="@DeliveryStatuses.DangGiao" class="btn btn-sm @(filterStatus == DeliveryStatuses.DangGiao ? "btn-primary" : "btn-outline-secondary")">Đang giao</a>
+        <a asp-action="Index" asp-route-status="@DeliveryStatuses.GiaoThanhCong" class="btn btn-sm @(filterStatus == DeliveryStatuses.GiaoThanhCong ? "btn-success" : "btn-outline-success")">Thành công</a>
+    </div>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="vpp-card p-5 text-center text-muted">Hiện chưa có vận đơn nào được phân công cho bạn.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 g-3">
+        @foreach (var vd in Model)
+        {
+            <div class="col">
+                <div class="vpp-card p-3 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-2 mb-2">
+                        <div>
+                            <div class="fw-bold text-primary fs-6">@vd.MaCodeVanDon</div>
+                            <div class="small text-muted">Đơn: <strong>@vd.DonHang.MaCodeDon</strong></div>
+                            <span class="badge @(vd.TrangThaiGiao == DeliveryStatuses.GiaoThanhCong ? "bg-success" : vd.TrangThaiGiao == DeliveryStatuses.GiaoThatBai ? "bg-danger" : vd.TrangThaiGiao == DeliveryStatuses.DangGiao ? "bg-primary" : "bg-warning text-dark") mt-1">
+                                @DeliveryStatuses.ToDisplayName(vd.TrangThaiGiao)
+                            </span>
+                        </div>
+                        <div class="vpp-qr-box">
+                            <div id="qr-@vd.MaVanDon" data-qr-code="@vd.MaCodeVanDon" data-qr-size="84"></div>
+                        </div>
+                    </div>
+
+                    <div class="small mb-2">
+                        <div><strong>Người nhận:</strong> @vd.DonHang.TenNguoiNhan &bull; <a href="tel:@vd.DonHang.SdtNguoiNhan">@vd.DonHang.SdtNguoiNhan</a></div>
+                        <div class="text-muted"><strong>Địa chỉ:</strong> @vd.DonHang.DiaChiGiao</div>
+                    </div>
+
+                    <div class="bg-light rounded p-2 mb-2 small">
+                        <div class="fw-semibold mb-1">Chi tiết kiện hàng (@vd.DonHang.ChiTiets.Count mặt hàng):</div>
+                        <ul class="mb-0 ps-3">
+                            @foreach (var c in vd.DonHang.ChiTiets)
+                            {
+                                <li>@c.SanPham.TenSanPham &times; <strong>@c.SoLuong</strong></li>
+                            }
+                        </ul>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center bg-warning-subtle rounded p-2 mb-3 small">
+                        <span>Thu hộ COD:</span>
+                        <strong class="fs-6 text-danger">
+                            @(vd.DonHang.PhuongThucTt == PaymentMethods.Cod ? vd.DonHang.TongThanhToan.ToString("N0") + " đ" : "0 đ (Đã TT Online)")
+                        </strong>
+                    </div>
+
+                    <div class="mt-auto">
+                        @if (vd.TrangThaiGiao == DeliveryStatuses.ChoLayHang)
+                        {
+                            <form asp-action="UpdateStatus" method="post">
+                                <input type="hidden" name="vanDonId" value="@vd.MaVanDon" />
+                                <input type="hidden" name="newStatus" value="@DeliveryStatuses.DangGiao" />
+                                <button type="submit" class="btn btn-primary w-100 fw-semibold">Nhận kiện &amp; Bắt đầu giao</button>
+                            </form>
+                        }
+                        else if (vd.TrangThaiGiao == DeliveryStatuses.DangGiao)
+                        {
+                            <form asp-action="UpdateStatus" method="post" class="mb-2">
+                                <input type="hidden" name="vanDonId" value="@vd.MaVanDon" />
+                                <input type="hidden" name="newStatus" value="@DeliveryStatuses.GiaoThanhCong" />
+                                <button type="submit" class="btn btn-success w-100 fw-semibold">
+                                    @(vd.DonHang.PhuongThucTt == PaymentMethods.Cod ? "Giao thành công & Đã thu COD" : "Xác nhận Giao thành công")
+                                </button>
+                            </form>
+                            <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
+                                <input type="hidden" name="vanDonId" value="@vd.MaVanDon" />
+                                <input type="hidden" name="newStatus" value="@DeliveryStatuses.GiaoThatBai" />
+                                <input type="text" name="note" class="form-control form-control-sm" placeholder="Lý do giao thất bại..." required />
+                                <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Thất bại</button>
+                            </form>
+                        }
+                        else if (vd.TrangThaiGiao == DeliveryStatuses.GiaoThanhCong && vd.TrangThaiNopCod == CodRemitStatuses.ChuaNop)
+                        {
+                            <form asp-action="RemitCod" method="post">
+                                <input type="hidden" name="vanDonId" value="@vd.MaVanDon" />
+                                <button type="submit" class="btn btn-outline-primary w-100 btn-sm fw-semibold">
+                                    Xác nhận đã nộp tiền COD (@vd.TienThuHoCod.ToString("N0") đ) về cửa hàng
+                                </button>
+                            </form>
+                        }
+                        else if (vd.TrangThaiNopCod == CodRemitStatuses.DaNop)
+                        {
+                            <div class="text-center small text-success fw-semibold">Đã đối soát nộp đủ tiền COD</div>
+                        }
+                        else if (!string.IsNullOrEmpty(vd.GhiChu))
+                        {
+                            <div class="small text-danger">Ghi chú: @vd.GhiChu</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

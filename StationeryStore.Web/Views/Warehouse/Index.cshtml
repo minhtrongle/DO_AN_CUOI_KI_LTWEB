@@ -1,0 +1,96 @@
+@model WarehouseDashboardViewModel
+@{
+    ViewData["Title"] = "Quản lý Kho & Tồn kho";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h3 class="fw-bold mb-0">Quản lý Kho &amp; Tồn kho (SCR-11)</h3>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-primary btn-sm">Tồn kho</a>
+        <a asp-action="Imports" class="btn btn-outline-primary btn-sm">Phiếu nhập kho</a>
+        <a asp-action="Exports" class="btn btn-outline-primary btn-sm">
+            Phiếu xuất kho
+            @if (Model.PendingExportCount > 0)
+            {
+                <span class="badge bg-danger">@Model.PendingExportCount</span>
+            }
+        </a>
+        <a asp-action="Adjustments" class="btn btn-outline-warning btn-sm">Hàng lỗi / Điều chỉnh</a>
+    </div>
+</div>
+
+<div class="vpp-card p-3 mb-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Kho hàng</label>
+            <select name="khoId" class="form-select form-select-sm">
+                <option value="">-- Tất cả kho --</option>
+                @foreach (var k in Model.Warehouses)
+                {
+                    <option value="@k.MaKho" selected="@(Model.KhoId == k.MaKho)">@k.TenKho</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Tìm sản phẩm / SKU</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Tên hoặc mã SKU..." />
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Lọc tồn kho</button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="vpp-card p-3">
+            <h6 class="fw-bold mb-2">Danh sách tồn kho theo kho (FR-021, FR-031)</h6>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>SKU</th>
+                            <th>Sản phẩm</th>
+                            <th>Kho</th>
+                            <th class="text-end">Tồn vật lý</th>
+                            <th class="text-end">Đang tạm giữ</th>
+                            <th class="text-end">Khả dụng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.Stocks)
+                        {
+                            var low = t.SoLuongKhaDung <= 15;
+                            <tr class="@(low ? "table-warning" : "")">
+                                <td class="small fw-semibold">@t.SanPham.MaCodeSp</td>
+                                <td>@t.SanPham.TenSanPham</td>
+                                <td class="small">@t.KhoHang.TenKho</td>
+                                <td class="text-end fw-semibold">@t.SoLuongTon</td>
+                                <td class="text-end text-muted">@t.SoLuongTamGiu</td>
+                                <td class="text-end fw-bold @(low ? "text-danger" : "text-success")">@t.SoLuongKhaDung</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="vpp-card p-3">
+            <h6 class="fw-bold mb-3">Nhật ký biến động kho gần đây (FR-032)</h6>
+            <div class="vpp-timeline">
+                @foreach (var log in Model.RecentLogs)
+                {
+                    <div class="vpp-timeline-item">
+                        <div class="small fw-semibold">@log.NoiDungThayDoi</div>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            @log.NguoiThucHien.HoTen &bull; @log.ThoiGian.ToString("dd/MM HH:mm") &bull; Tồn: @log.TrangThaiCu &rarr; @log.TrangThaiMoi
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

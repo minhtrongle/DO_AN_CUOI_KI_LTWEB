@@ -1,0 +1,193 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard Thống kê & Báo cáo";
+}
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        <partial name="_AdminNav" />
+    </div>
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h3 class="fw-bold mb-0">Báo cáo Kinh doanh &amp; Tồn kho (SCR-18)</h3>
+            <form method="get" class="d-flex gap-2 align-items-center">
+                <input type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                <span class="small text-muted">&rarr;</span>
+                <input type="date" name="toDate" value="@Model.ToDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                <button type="submit" class="btn btn-primary btn-sm">Lọc</button>
+            </form>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="vpp-stat-card">
+                    <div class="small text-muted">Doanh thu ghi nhận</div>
+                    <div class="fs-4 fw-bold text-primary mt-1">@Model.TotalRevenue.ToString("N0") đ</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="vpp-stat-card">
+                    <div class="small text-muted">Tổng đơn hàng</div>
+                    <div class="fs-4 fw-bold mt-1">@Model.TotalOrders</div>
+                    <div class="small text-success">Đã giao: @Model.CompletedOrders &bull; Chờ: @Model.PendingOrders</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="vpp-stat-card">
+                    <div class="small text-muted">Cảnh báo tồn thấp (&le;15)</div>
+                    <div class="fs-4 fw-bold @(Model.LowStockCount > 0 ? "text-warning" : "text-success") mt-1">@Model.LowStockCount</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="vpp-stat-card">
+                    <div class="small text-muted">COD chờ đối soát</div>
+                    <div class="fs-4 fw-bold text-danger mt-1">@Model.PendingCodAmount.ToString("N0") đ</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <div class="vpp-card p-3 h-100">
+                    <h6 class="fw-bold mb-3">Biểu đồ Doanh thu theo ngày (FR-017, FR-037)</h6>
+                    @if (Model.RevenueSeries.Count == 0)
+                    {
+                        <div class="text-muted small py-4 text-center">Chưa có giao dịch thanh toán thành công trong khoảng thời gian này.</div>
+                    }
+                    else
+                    {
+                        <canvas id="revenueChart" height="170"></canvas>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="vpp-card p-3 h-100">
+                    <h6 class="fw-bold mb-3">Top sản phẩm bán chạy</h6>
+                    @if (Model.TopProducts.Count == 0)
+                    {
+                        <div class="text-muted small">Chưa có dữ liệu.</div>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush small">
+                            @foreach (var p in Model.TopProducts)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                    <span>@p.ProductName</span>
+                                    <span class="text-end">
+                                        <strong>@p.TotalQty</strong> SP<br />
+                                        <span class="text-muted">@p.TotalRevenue.ToString("N0") đ</span>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="vpp-card p-3">
+                    <h6 class="fw-bold mb-2">Cảnh báo tồn kho khả dụng thấp</h6>
+                    @if (Model.LowStockItems.Count == 0)
+                    {
+                        <div class="small text-success">Tất cả sản phẩm đều đủ tồn kho.</div>
+                    }
+                    else
+                    {
+                        <table class="table table-sm mb-0 small">
+                            <thead><tr><th>Sản phẩm</th><th>Kho</th><th class="text-end">Khả dụng</th></tr></thead>
+                            <tbody>
+                                @foreach (var t in Model.LowStockItems)
+                                {
+                                    <tr>
+                                        <td>@t.SanPham.TenSanPham</td>
+                                        <td>@t.KhoHang.TenKho</td>
+                                        <td class="text-end fw-bold text-danger">@t.SoLuongKhaDung</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="vpp-card p-3">
+                    <h6 class="fw-bold mb-2">COD đã thu chờ bàn giao</h6>
+                    @if (Model.PendingCodWaybills.Count == 0)
+                    {
+                        <div class="small text-muted">Không có khoản COD chưa nộp.</div>
+                    }
+                    else
+                    {
+                        <table class="table table-sm mb-0 small align-middle">
+                            <thead><tr><th>Vận đơn</th><th>NV giao</th><th class="text-end">Số tiền</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var v in Model.PendingCodWaybills)
+                                {
+                                    <tr>
+                                        <td>@v.MaCodeVanDon</td>
+                                        <td>@v.NhanVienGiao.NguoiDung.HoTen</td>
+                                        <td class="text-end fw-bold text-danger">@v.TienThuHoCod.ToString("N0") đ</td>
+                                        <td class="text-end">
+                                            <form asp-action="ConfirmCodRemit" method="post">
+                                                <input type="hidden" name="vanDonId" value="@v.MaVanDon" />
+                                                <button type="submit" class="btn btn-xs btn-outline-success btn-sm py-0">Đã nhận</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const canvas = document.getElementById('revenueChart');
+            if (!canvas) return;
+            const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueSeries.Select(r => r.Label)));
+            const values = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueSeries.Select(r => r.Revenue)));
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.parentElement.clientWidth - 20;
+            const h = canvas.height = 200;
+            const maxVal = Math.max(...values, 1);
+            const padL = 64, padB = 28, padT = 18, padR = 16;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+                const val = Math.round(maxVal * (1 - i / 4));
+                ctx.fillStyle = '#64748b';
+                ctx.font = '11px Segoe UI';
+                ctx.textAlign = 'right';
+                ctx.fillText(val.toLocaleString('vi-VN'), padL - 6, y + 4);
+            }
+
+            const barStep = plotW / values.length;
+            const barW = Math.min(42, barStep * 0.6);
+            values.forEach((v, idx) => {
+                const bh = (v / maxVal) * plotH;
+                const x = padL + idx * barStep + (barStep - barW) / 2;
+                const y = padT + plotH - bh;
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillRect(x, y, barW, bh);
+                ctx.fillStyle = '#334155';
+                ctx.textAlign = 'center';
+                ctx.fillText(labels[idx], x + barW / 2, h - 8);
+            });
+        })();
+    </script>
+}

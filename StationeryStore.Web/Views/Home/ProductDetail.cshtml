@@ -1,0 +1,85 @@
+@model ProductDetailViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.TenSanPham;
+}
+
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Cửa hàng</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-categoryId="@p.MaDanhMuc">@p.DanhMuc.TenDanhMuc</a></li>
+        <li class="breadcrumb-item active">@p.TenSanPham</li>
+    </ol>
+</nav>
+
+<div class="vpp-card p-4">
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="border rounded-3 bg-light p-4 d-flex align-items-center justify-content-center" style="min-height: 280px;">
+                <img src="@(string.IsNullOrEmpty(p.HinhAnhUrl) ? "/images/products/pen-blue.svg" : p.HinhAnhUrl)" alt="@p.TenSanPham" style="max-height: 220px;" />
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge bg-primary">@p.DanhMuc.TenDanhMuc</span>
+                <span class="badge bg-light text-dark border">Mã SKU: @p.MaCodeSp</span>
+                <span class="badge @(p.TrangThai == "DANG_KINH_DOANH" ? "bg-success" : "bg-secondary")">@p.TrangThai</span>
+            </div>
+            <h2 class="fw-bold mb-2">@p.TenSanPham</h2>
+            <div class="fs-3 fw-bold text-danger mb-3">
+                @p.GiaBan.ToString("N0") đ <span class="fs-6 fw-normal text-muted">/ @p.DonViTinh</span>
+            </div>
+
+            <p class="text-secondary">@p.MoTa</p>
+
+            <!-- FR-002: Xuất xứ sản phẩm (Nhà sản xuất, Nhà cung cấp, Kho xuất hàng) -->
+            <div class="border rounded-3 p-3 bg-light mb-3">
+                <h6 class="fw-bold mb-2">Thông tin xuất xứ &amp; Kho xuất hàng (FR-002)</h6>
+                <div class="row g-2 small">
+                    <div class="col-sm-6">
+                        <span class="text-muted">Nhà sản xuất:</span><br />
+                        <strong>@p.NhaSanXuat.TenNsx</strong> (@(p.NhaSanXuat.QuocGia ?? "—"))
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted">Nhà cung cấp:</span><br />
+                        <strong>@p.NhaCungCap.TenNcc</strong>
+                    </div>
+                    <div class="col-12 mt-2">
+                        <span class="text-muted">Tồn kho khả dụng tại các kho xuất hàng:</span>
+                        <div class="mt-1 d-flex flex-wrap gap-2">
+                            @foreach (var st in Model.WarehouseStocks)
+                            {
+                                <span class="badge bg-white text-dark border px-2 py-1">
+                                    @st.KhoHang.TenKho: <strong class="text-primary">@st.SoLuongKhaDung</strong> @p.DonViTinh
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.TotalAvailable > 0 && p.TrangThai == "DANG_KINH_DOANH")
+            {
+                @if (User.GetRoleName() == RoleNames.KhachHang)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex align-items-center gap-3">
+                        <input type="hidden" name="productId" value="@p.MaSanPham" />
+                        <div class="input-group" style="width: 150px;">
+                            <span class="input-group-text">SL</span>
+                            <input type="number" name="quantity" value="1" min="1" max="@Model.TotalAvailable" class="form-control text-center" />
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg px-4 fw-semibold">Thêm vào giỏ hàng</button>
+                    </form>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg">Đăng nhập Khách hàng để đặt mua</a>
+                }
+            }
+            else
+            {
+                <div class="alert alert-warning mb-0">Sản phẩm hiện tạm hết hàng hoặc ngừng kinh doanh.</div>
+            }
+        </div>
+    </div>
+</div>

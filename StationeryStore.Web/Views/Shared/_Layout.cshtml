@@ -1,0 +1,159 @@
+﻿@inject StationeryStore.Web.Data.StationeryDbContext Db
+@{
+    var userId = User.GetUserId();
+    var roleName = User.GetRoleName();
+    int cartCount = 0;
+    int unreadNotifs = 0;
+    if (User.Identity?.IsAuthenticated == true && userId > 0)
+    {
+        unreadNotifs = Db.ThongBaos.Count(t => t.MaNguoiDung == userId && !t.DaDoc);
+        if (roleName == RoleNames.KhachHang)
+        {
+            cartCount = Db.ChiTietGioHangs
+                .Where(c => c.GioHang.MaKhachHang == userId)
+                .Select(c => (int?)c.SoLuong).Sum() ?? 0;
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Văn phòng phẩm Sài Gòn</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="no-print">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+            <div class="container">
+                <a class="navbar-brand navbar-brand-vpp d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <span class="badge bg-white text-primary fw-bold px-2 py-1">VPP</span>
+                    <span>Sài Gòn Stationery</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Cửa hàng</a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.HasPermissionClaim(PermissionCodes.OrderView))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Sales" asp-action="Index">Bán hàng &amp; Đơn</a>
+                                </li>
+                            }
+                            @if (User.HasPermissionClaim(PermissionCodes.StockView))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Warehouse" asp-action="Index">Kho hàng</a>
+                                </li>
+                            }
+                            @if (User.HasPermissionClaim(PermissionCodes.DeliveryViewAssigned))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Delivery" asp-action="Index">Giao hàng</a>
+                                </li>
+                            }
+                            @if (User.HasPermissionClaim(PermissionCodes.ReportView))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link fw-semibold text-warning" asp-controller="Admin" asp-action="Dashboard">Quản trị</a>
+                                </li>
+                            }
+                        }
+                    </ul>
+
+                    <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (roleName == RoleNames.KhachHang)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Cart" asp-action="Index">
+                                        Giỏ hàng
+                                        @if (cartCount > 0)
+                                        {
+                                            <span class="badge bg-warning text-dark rounded-pill">@cartCount</span>
+                                        }
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Cart" asp-action="MyOrders">Đơn của tôi</a>
+                                </li>
+                            }
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Notifications">
+                                    Thông báo
+                                    @if (unreadNotifs > 0)
+                                    {
+                                        <span class="badge bg-danger rounded-pill">@unreadNotifs</span>
+                                    }
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle fw-semibold" href="#" role="button" data-bs-toggle="dropdown">
+                                    @User.Identity.Name <span class="badge bg-light text-primary ms-1">@roleName</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end shadow">
+                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Hồ sơ &amp; Liên kết ĐN</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="px-2">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger w-100">Đăng xuất</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Register">Đăng ký</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-light btn-sm text-primary fw-semibold ms-lg-2 px-3" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container py-4">
+        @if (TempData["Success"] is string okMsg)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm no-print" role="alert">
+                <strong>Thành công:</strong> @okMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] is string errMsg)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm no-print" role="alert">
+                <strong>Lưu ý:</strong> @errMsg
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="bg-white border-top py-3 mt-auto text-center text-muted small no-print">
+        <div class="container">
+            Hệ thống Quản lý Bán hàng &amp; Kho Văn phòng phẩm &bull; ASP.NET Core MVC &amp; SQL Server &bull; SIU 2026-2027
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

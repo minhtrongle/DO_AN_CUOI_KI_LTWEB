@@ -1,0 +1,86 @@
+@model List<NguoiDung>
+@{
+    ViewData["Title"] = "Quản lý Tài khoản & Nhân viên";
+    var roles = ViewBag.Roles as List<VaiTro> ?? new();
+}
+
+<div class="row g-4">
+    <div class="col-lg-3"><partial name="_AdminNav" /></div>
+    <div class="col-lg-9">
+        <h3 class="fw-bold mb-3">Quản lý Tài khoản &amp; Nhân viên (SCR-17 / FR-018)</h3>
+
+        <div class="vpp-card p-3 mb-4">
+            <h6 class="fw-bold mb-2">Tạo tài khoản Nhân viên / Người dùng mới</h6>
+            <form asp-action="CreateStaff" method="post" class="row g-2">
+                <div class="col-md-4"><input type="text" name="hoTen" class="form-control form-control-sm" placeholder="Họ và tên *" required /></div>
+                <div class="col-md-4"><input type="email" name="email" class="form-control form-control-sm" placeholder="Email *" required /></div>
+                <div class="col-md-4"><input type="text" name="soDienThoai" class="form-control form-control-sm" placeholder="Số điện thoại" /></div>
+                <div class="col-md-3"><input type="password" name="password" class="form-control form-control-sm" placeholder="Mật khẩu *" required minlength="6" /></div>
+                <div class="col-md-3">
+                    <select name="maVaiTro" class="form-select form-select-sm">
+                        @foreach (var r in roles) { <option value="@r.MaVaiTro">@r.TenVaiTro</option> }
+                    </select>
+                </div>
+                <div class="col-md-2"><input type="text" name="maCodeNv" class="form-control form-control-sm" placeholder="Mã NV (tùy chọn)" /></div>
+                <div class="col-md-2"><input type="text" name="chucVu" class="form-control form-control-sm" placeholder="Chức vụ" /></div>
+                <div class="col-md-2 d-grid"><button type="submit" class="btn btn-primary btn-sm">Tạo tài khoản</button></div>
+            </form>
+        </div>
+
+        <div class="vpp-card p-3">
+            <form method="get" class="row g-2 mb-3">
+                <div class="col-md-6"><input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Tìm tên, email, SĐT..." /></div>
+                <div class="col-md-4">
+                    <select name="role" class="form-select form-select-sm">
+                        <option value="">-- Tất cả vai trò --</option>
+                        @foreach (var r in roles) { <option value="@r.TenVaiTro" selected="@((string?)ViewBag.Role == r.TenVaiTro)">@r.TenVaiTro</option> }
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-outline-primary">Lọc</button></div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Họ tên</th><th>Email / SĐT</th><th>Vai trò</th><th>Mã NV</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@u.HoTen</td>
+                                <td class="small">@u.Email<br /><span class="text-muted">@u.SoDienThoai</span></td>
+                                <td><span class="badge bg-info text-dark">@u.VaiTro.TenVaiTro</span></td>
+                                <td class="small">@(u.NhanVien?.MaCodeNv ?? "—")</td>
+                                <td><span class="badge @(u.TrangThai == UserStatuses.HoatDong ? "bg-success" : "bg-danger")">@u.TrangThai</span></td>
+                                <td class="text-end text-nowrap">
+                                    @if (u.TrangThai == UserStatuses.HoatDong)
+                                    {
+                                        <form asp-action="ToggleUserStatus" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@u.MaNguoiDung" />
+                                            <input type="hidden" name="targetStatus" value="@UserStatuses.Khoa" />
+                                            <button type="submit" class="btn btn-sm btn-outline-warning py-0">Khóa</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="ToggleUserStatus" method="post" class="d-inline">
+                                            <input type="hidden" name="id" value="@u.MaNguoiDung" />
+                                            <input type="hidden" name="targetStatus" value="@UserStatuses.HoatDong" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-0">Mở khóa</button>
+                                        </form>
+                                    }
+                                    <form asp-action="ToggleUserStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@u.MaNguoiDung" />
+                                        <input type="hidden" name="targetStatus" value="@UserStatuses.DaXoa" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0" onclick="return confirm('Vô hiệu hóa tài khoản này?')">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

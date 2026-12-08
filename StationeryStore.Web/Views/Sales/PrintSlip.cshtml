@@ -1,0 +1,74 @@
+@model DonHang
+@{
+    ViewData["Title"] = ViewBag.SlipType + " - " + Model.MaCodeDon;
+    string slipType = ViewBag.SlipType ?? "PHIẾU XÁC NHẬN ĐƠN HÀNG";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a asp-action="Detail" asp-route-id="@Model.MaDonHang" class="btn btn-outline-secondary btn-sm">&larr; Quay lại</a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">In phiếu ngay (FR-014)</button>
+</div>
+
+<div class="vpp-card p-4 mx-auto" style="max-width: 780px;">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">VĂN PHÒNG PHẨM SÀI GÒN</h4>
+            <h5 class="fw-bold mb-1">@slipType</h5>
+            <div class="small text-muted">Mã đơn hàng: <strong>@Model.MaCodeDon</strong> &bull; Ngày đặt: @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+        @if (Model.VanDon != null)
+        {
+            <div class="vpp-qr-box">
+                <div id="slip-qr" data-qr-code="@Model.VanDon.MaCodeVanDon" data-qr-size="90"></div>
+                <div class="small fw-bold mt-1">@Model.VanDon.MaCodeVanDon</div>
+            </div>
+        }
+    </div>
+
+    <div class="row mb-3 small">
+        <div class="col-6">
+            <div class="text-muted">Người nhận:</div>
+            <div class="fw-bold">@Model.TenNguoiNhan</div>
+            <div>SĐT: @Model.SdtNguoiNhan</div>
+            <div>Đ/c: @Model.DiaChiGiao</div>
+        </div>
+        <div class="col-6 text-end">
+            <div class="text-muted">Thanh toán:</div>
+            <div class="fw-bold">@Model.PhuongThucTt (@Model.TrangThaiTt)</div>
+            <div>Thu hộ COD: <strong>@(Model.PhuongThucTt == PaymentMethods.Cod && Model.TrangThaiTt != PaymentStatuses.DaThanhToan ? Model.TongThanhToan.ToString("N0") + " đ" : "0 đ")</strong></div>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-sm mb-3">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Mã SKU</th>
+                <th>Sản phẩm</th>
+                <th>Kho xuất</th>
+                <th class="text-center">SL</th>
+                <th class="text-end">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{ int i = 1; }
+            @foreach (var c in Model.ChiTiets)
+            {
+                <tr>
+                    <td>@(i++)</td>
+                    <td>@c.SanPham.MaCodeSp</td>
+                    <td>@c.SanPham.TenSanPham (@c.SanPham.DonViTinh)</td>
+                    <td>@c.KhoHang.TenKho</td>
+                    <td class="text-center fw-bold">@c.SoLuong</td>
+                    <td class="text-end">@c.ThanhTien.ToString("N0") đ</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="row mt-4 pt-3 text-center small">
+        <div class="col-4"><strong>Nhân viên bán hàng</strong><br /><span class="text-muted">(Ký, ghi rõ họ tên)</span></div>
+        <div class="col-4"><strong>Nhân viên đóng gói / kho</strong><br /><span class="text-muted">(Ký, ghi rõ họ tên)</span></div>
+        <div class="col-4"><strong>Khách hàng / Giao nhận</strong><br /><span class="text-muted">(Ký nhận đủ hàng)</span></div>
+    </div>
+</div>

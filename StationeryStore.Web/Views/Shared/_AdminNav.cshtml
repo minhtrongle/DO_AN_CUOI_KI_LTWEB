@@ -1,0 +1,33 @@
+@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<div class="vpp-sidebar mb-3">
+    <div class="fw-bold text-uppercase small text-muted px-2 mb-2">Quản trị cửa hàng</div>
+    <nav class="nav flex-column">
+        @if (User.HasPermissionClaim(PermissionCodes.ReportView))
+        {
+            <a class="nav-link @(currentAction == "Dashboard" ? "active" : "")" asp-controller="Admin" asp-action="Dashboard">Thống kê &amp; Báo cáo</a>
+        }
+        @if (User.HasPermissionClaim(PermissionCodes.CatalogManage))
+        {
+            <a class="nav-link @(currentAction == "Products" ? "active" : "")" asp-controller="Admin" asp-action="Products">Sản phẩm &amp; Nguồn gốc</a>
+            <a class="nav-link @(currentAction == "Categories" ? "active" : "")" asp-controller="Admin" asp-action="Categories">Danh mục sản phẩm</a>
+        }
+        @if (User.HasPermissionClaim(PermissionCodes.UserManage))
+        {
+            <a class="nav-link @(currentAction == "Users" ? "active" : "")" asp-controller="Admin" asp-action="Users">Tài khoản &amp; Nhân viên</a>
+        }
+        @if (User.HasPermissionClaim(PermissionCodes.RbacManage))
+        {
+            <a class="nav-link @(currentAction == "Rbac" ? "active" : "")" asp-controller="Admin" asp-action="Rbac">Phân quyền (RBAC)</a>
+        }
+        @if (User.HasPermissionClaim(PermissionCodes.CustomerManage))
+        {
+            <a class="nav-link @(currentAction is "Customers" or "CustomerDetail" ? "active" : "")" asp-controller="Admin" asp-action="Customers">Khách hàng &amp; Chi tiêu</a>
+        }
+        @if (User.HasPermissionClaim(PermissionCodes.AuditView))
+        {
+            <a class="nav-link @(currentAction == "AuditLogs" ? "active" : "")" asp-controller="Admin" asp-action="AuditLogs">Nhật ký hệ thống</a>
+        }
+    </nav>
+</div>

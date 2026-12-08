@@ -1,0 +1,68 @@
+@model HoaDon
+@{
+    ViewData["Title"] = "Hóa đơn " + Model.SoHoaDon;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a asp-action="OrderDetail" asp-route-id="@Model.MaDonHang" class="btn btn-outline-secondary btn-sm">&larr; Quay lại đơn hàng</a>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">In hóa đơn (PDF)</button>
+</div>
+
+<div class="vpp-card p-5 mx-auto" style="max-width: 780px;">
+    <div class="d-flex justify-content-between border-bottom pb-3 mb-4">
+        <div>
+            <h4 class="fw-bold text-primary mb-1">VĂN PHÒNG PHẨM SÀI GÒN</h4>
+            <div class="small text-muted">Hóa đơn bán hàng điện tử (FR-009)</div>
+        </div>
+        <div class="text-end">
+            <div class="fw-bold fs-5">@Model.SoHoaDon</div>
+            <div class="small text-muted">Ngày xuất: @Model.NgayXuatHd.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+    </div>
+
+    <div class="row mb-4 small">
+        <div class="col-6">
+            <div class="text-muted">Khách hàng:</div>
+            <div class="fw-bold">@Model.KhachHang.NguoiDung.HoTen</div>
+            <div>@Model.DonHang.SdtNguoiNhan</div>
+            <div>@Model.DonHang.DiaChiGiao</div>
+        </div>
+        <div class="col-6 text-end">
+            <div class="text-muted">Đơn hàng tham chiếu:</div>
+            <div class="fw-bold">@Model.DonHang.MaCodeDon</div>
+            <div>Thanh toán: @Model.DonHang.PhuongThucTt (@Model.DonHang.TrangThaiTt)</div>
+        </div>
+    </div>
+
+    <table class="table table-bordered table-sm mb-3">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Sản phẩm</th>
+                <th class="text-end">Đơn giá</th>
+                <th class="text-center">SL</th>
+                <th class="text-end">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{ int idx = 1; }
+            @foreach (var c in Model.DonHang.ChiTiets)
+            {
+                <tr>
+                    <td>@(idx++)</td>
+                    <td>@c.SanPham.TenSanPham</td>
+                    <td class="text-end">@c.DonGia.ToString("N0") đ</td>
+                    <td class="text-center">@c.SoLuong</td>
+                    <td class="text-end">@c.ThanhTien.ToString("N0") đ</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="text-end">
+        <div class="small">Tiền hàng: @Model.DonHang.TongTienHang.ToString("N0") đ</div>
+        <div class="small">Phí vận chuyển: @Model.DonHang.PhiVanChuyen.ToString("N0") đ</div>
+        <div class="small">Thuế VAT: @Model.DonHang.Thue.ToString("N0") đ</div>
+        <div class="fs-5 fw-bold text-danger mt-2">Tổng cộng đã thanh toán: @Model.TongCong.ToString("N0") đ</div>
+    </div>
+</div>

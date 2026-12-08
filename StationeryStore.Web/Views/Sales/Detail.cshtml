@@ -1,0 +1,154 @@
+@model DonHang
+@{
+    ViewData["Title"] = "Chi tiết đơn " + Model.MaCodeDon;
+    var history = ViewBag.History as List<LichSuThayDoi> ?? new List<LichSuThayDoi>();
+    var shippers = ViewBag.Shippers as List<NhanVien> ?? new List<NhanVien>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <a asp-action="Index" class="small text-decoration-none">&larr; Danh sách đơn hàng</a>
+        <h3 class="fw-bold mb-0 mt-1">Xử lý đơn hàng @Model.MaCodeDon (SCR-09 &amp; SCR-10)</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="PrintSlip" asp-route-id="@Model.MaDonHang" asp-route-type="confirm" target="_blank" class="btn btn-outline-primary btn-sm">In Phiếu xác nhận</a>
+        <a asp-action="PrintSlip" asp-route-id="@Model.MaDonHang" asp-route-type="packing" target="_blank" class="btn btn-outline-dark btn-sm">In Phiếu đóng gói</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="vpp-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <span class="badge @OrderStatuses.ToBadgeClass(Model.TrangThaiDon) fs-6">@OrderStatuses.ToDisplayName(Model.TrangThaiDon)</span>
+                    <span class="badge @(Model.TrangThaiTt == PaymentStatuses.DaThanhToan ? "bg-success" : "bg-secondary") ms-1">@Model.TrangThaiTt</span>
+                </div>
+                <span class="small text-muted">Khách: <strong>@Model.KhachHang.NguoiDung.HoTen</strong></span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>SKU</th>
+                            <th>Sản phẩm</th>
+                            <th>Kho xuất</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-center">SL</th>
+                            <th class="text-end">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.ChiTiets)
+                        {
+                            <tr>
+                                <td class="small text-muted">@c.SanPham.MaCodeSp</td>
+                                <td>@c.SanPham.TenSanPham</td>
+                                <td class="small">@c.KhoHang.TenKho</td>
+                                <td class="text-end">@c.DonGia.ToString("N0") đ</td>
+                                <td class="text-center fw-bold">@c.SoLuong</td>
+                                <td class="text-end fw-semibold">@c.ThanhTien.ToString("N0") đ</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="text-end border-top pt-2">
+                <span class="fs-5 fw-bold text-danger">Tổng thanh toán: @Model.TongThanhToan.ToString("N0") đ</span>
+            </div>
+        </div>
+
+        <div class="vpp-card p-4 mb-4">
+            <h6 class="fw-bold mb-2">Phiếu xuất kho liên kết (FR-041)</h6>
+            @if (Model.PhieuXuatKhos.Count == 0)
+            {
+                <div class="text-muted small">Chưa phát sinh phiếu xuất kho (chờ duyệt đơn).</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var px in Model.PhieuXuatKhos)
+                    {
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span><strong>@px.MaCodePx</strong> &bull; @px.KhoHang.TenKho</span>
+                            <span class="badge @(px.TrangThai == StockReceiptStatuses.DaXuat ? "bg-success" : "bg-warning text-dark")">@px.TrangThai</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="vpp-card p-4">
+            <h6 class="fw-bold mb-3">Nhật ký xử lý đơn hàng (FR-034)</h6>
+            <div class="vpp-timeline">
+                @foreach (var h in history)
+                {
+                    <div class="vpp-timeline-item">
+                        <div class="fw-semibold">@h.TrangThaiMoi <span class="small text-muted fw-normal">&bull; @h.NguoiThucHien.HoTen &bull; @h.ThoiGian.ToString("dd/MM/yyyy HH:mm")</span></div>
+                        <div class="small text-secondary">@h.NoiDungThayDoi</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="vpp-card p-4 mb-3">
+            <h6 class="fw-bold mb-2">Thông tin giao nhận</h6>
+            <p class="mb-1"><strong>@Model.TenNguoiNhan</strong> &bull; @Model.SdtNguoiNhan</p>
+            <p class="small text-muted mb-2">@Model.DiaChiGiao</p>
+            <div class="small">Phương thức: <strong>@Model.PhuongThucTt</strong></div>
+        </div>
+
+        @if (Model.TrangThaiDon == OrderStatuses.DaXacNhan)
+        {
+            <div class="vpp-card p-4 mb-3">
+                <h6 class="fw-bold mb-2">Đóng gói hàng hóa</h6>
+                <form asp-action="MoveToPacking" method="post">
+                    <input type="hidden" name="id" value="@Model.MaDonHang" />
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Chuyển sang Đang đóng gói</button>
+                </form>
+            </div>
+        }
+
+        <div class="vpp-card p-4">
+            <h6 class="fw-bold mb-2">Phân công Nhân viên giao hàng (UC-10 / FR-041)</h6>
+            @if (Model.VanDon != null)
+            {
+                <div class="alert alert-success small mb-2">
+                    Đã gán cho: <strong>@Model.VanDon.NhanVienGiao.NguoiDung.HoTen</strong><br />
+                    Mã vận đơn: <strong>@Model.VanDon.MaCodeVanDon</strong><br />
+                    Trạng thái: <strong>@DeliveryStatuses.ToDisplayName(Model.VanDon.TrangThaiGiao)</strong>
+                </div>
+                <div class="text-center">
+                    <div class="vpp-qr-box">
+                        <div id="sales-qr" data-qr-code="@Model.VanDon.MaCodeVanDon" data-qr-size="110"></div>
+                        <div class="small fw-bold mt-1">@Model.VanDon.MaCodeVanDon</div>
+                    </div>
+                </div>
+            }
+            else if (Model.TrangThaiDon is OrderStatuses.DaXacNhan or OrderStatuses.DangDongGoi or OrderStatuses.DaXuatKho)
+            {
+                <form asp-action="AssignDelivery" method="post">
+                    <input type="hidden" name="orderId" value="@Model.MaDonHang" />
+                    <div class="mb-2">
+                        <select name="deliveryStaffId" class="form-select form-select-sm" required>
+                            <option value="">-- Chọn nhân viên giao hàng --</option>
+                            @foreach (var s in shippers)
+                            {
+                                <option value="@s.MaNhanVien">@s.NguoiDung.HoTen (@s.MaCodeNv)</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">Phân công &amp; Tạo mã vận đơn/QR</button>
+                </form>
+            }
+            else
+            {
+                <div class="text-muted small">Đơn hàng cần được duyệt trước khi phân công nhân viên giao hàng.</div>
+            }
+        </div>
+    </div>
+</div>
